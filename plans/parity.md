@@ -8,34 +8,43 @@ are*, not *how the repo works*.
 
 ## Where we are
 
-- **Current focus:** the last two `missing` rows are ported, so every ledger row
-  is now accounted for. `vhs record` runs the shell on a POSIX
-  pseudo-terminal (`src/vhs/pty.cr`: `posix_openpt`/`grantpt`/`unlockpt` plus
-  `termios` raw mode), mirrors stdin into the tape buffer and the pty, and prints
-  what `input_to_tape` makes of it; `vhs publish` streams the GIF to
-  `ghost.charm.sh` with the system OpenSSH client, keeping upstream's Ed25519 key
-  and `known_hosts` files in the platform data directory. The CLI dispatches
-  every upstream subcommand except `serve`/`man` (`record`, `publish`, `new`,
-  `themes`, `validate`) and applies `-o` through an `EvaluatorOption` instead of
-  the previous TODO no-op. Ledger: 245 `ported`, 3 `intentional_divergence`,
-  0 `missing`.
+- **Current focus:** the port is feature-complete against the pinned tree — every
+  ledger row is `ported` or a documented divergence, and the CLI has every
+  upstream subcommand except `serve`. What is left is a **ledger migration,
+  not a port**: the tree-sitter discovery re-identifies rows, so the prep is
+  committed and the classification is the next session's job. The regex ledger is
+  authoritative and green; the tree-sitter manifests, re-key tool and 147-row
+  worksheet live in
+  [`plans/inventory/tree-sitter/`](inventory/tree-sitter), planned in
+  [tree-sitter-migration.md](parity/tree-sitter-migration.md).
 - **Next up:**
-  1. Decide `serve.go`: it needs an SSH *server*, and the only Crystal options are
-     `ralsina/shirk` (libssh binding, one star, ~20 commits, native libssh
-     required; its high-level `on_exec` collects all stdin before the handler,
-     which happens to fit upstream's `io.Copy(&b, s)` flow) and
-     `bararchy/crystal_ssh` (libssh bindings, unmaintained since 2016). Taking
-     either is a dependency-posture change for a surface only vhs.charm.sh's
-     hosted service uses, so it is an intentional divergence until that is
-     reviewed. Neither `serve` nor `man` can be ledger rows: the regex discovery
-     only tracks exported Go identifiers and both files have none.
-  2. Finish the tree-sitter ID migration: branch `parity-tree-sitter-ids` has the
-     generated manifests, the re-key tooling and the 147-row worksheet; what
-     remains is classifying those rows and swapping the ledger in one commit
-     ([migration plan](parity/tree-sitter-migration.md)).
-  3. Rebase the parity ledger when the `vendor/vhs` pin moves (see
-     [development](../docs/development.md)); the ledger is a current-state
-     artifact of the pinned revision, never appended across versions.
+  1. **Classify the 137 open rows** in
+     `plans/inventory/tree-sitter/worksheet.tsv` (10 of 147 are pre-filled).
+     Biggest files first: `parser/parser.go` 23, `lexer/lexer.go` 19, `draw.go`
+     14, `video.go` 12, `vhs.go` 11, `shell.go` 9, `themes.go` 8, `style.go` 7,
+     `publish.go` 6, `main.go` 4, `command.go` 4. Each row needs a status, a
+     `crystal_refs` entry and a note naming the real port (they are all
+     unexported, so the mapping is usually direct: `inputToTape` →
+     `Vhs.input_to_tape`, `sortedThemeNames` → `Vhs.sorted_theme_names`,
+     `printError` → `Vhs.print_error`, …). Verify with
+     `python3 scripts/tree_sitter_id_migration.py --check`.
+  2. **Two scope decisions**, both in the migration plan: whether
+     `examples/neofetch/colorize-ascii.go` (3 rows) is part of the vhs package
+     surface, and the test-manifest dedup rule (tree-sitter reports every Go test
+     twice, as `::function::TestX` and `::test::TestX`; manifest 45 items vs the
+     ledger's 17).
+  3. **The swap commit**: replace `plans/inventory/go_{source,test}_parity.tsv`
+     with the tree-sitter ones, move the re-keyed ledger in, flip `PARITY_PARSER`
+     and update the docs — one commit, because the gate cannot be green in
+     between. Recipe, including the provisional-gate check that already passes
+     today (378 items tracked), is in
+     [tree-sitter-migration.md](parity/tree-sitter-migration.md).
+  4. Decide `serve.go` whenever it matters: it needs an SSH *server*, and the only
+     Crystal options are `ralsina/shirk` (libssh binding, one star, ~20 commits,
+     native libssh) and `bararchy/crystal_ssh` (unmaintained since 2016). It stays
+     an intentional divergence until that dependency is reviewed.
+  5. Rebase the ledger when the `vendor/vhs` pin moves; it is a current-state
+     artifact of `04e743a9`, never appended across versions.
 - **Status by area:**
   - Token: all 85 `token/token.go` rows `ported` and `token_test.go::TestToCamel`
     ported — the spec carries the full 77-constant table, the 58-entry keyword
@@ -219,8 +228,8 @@ are*, not *how the repo works*.
   - Specs write into `./temp`, so two suites running at once collide on the same
     files (the `Source` command spec fails intermittently). Run gates serially;
     the adversarial signoff runs a nested `make test`.
-- **Last commit:** `c16c839` port: refresh parity resume block after the
-  browser-runtime migration (working tree clean at that commit).
+- **Last commit:** `29c64a4` port: start the tree-sitter ID migration
+  (manifests, re-key tool, worksheet) — working tree clean at that commit.
 - **Ledger:** 248 rows: 245 `ported`, 3 `intentional_divergence`, 0 `missing`.
   All 17 upstream test IDs are `ported`.
 - **Gates:** `make lint` pass (50 files); `make test` `278 examples, 0
@@ -229,6 +238,13 @@ are*, not *how the repo works*.
   `intentional_divergence`); `PORT_PARSER=regex verify_parity_adversarial.sh .
   vendor/vhs go 'make test' 'go test ./...'` pass; `check_kind_vocabulary.py
   --scan go=vendor/vhs` no drops.
+
+**Resuming the migration:** `git log --oneline -3` should show `29c64a4` on
+`main`; `python3 scripts/tree_sitter_id_migration.py --check` re-prints the
+lossless-re-key counts (231 curated, 145 unchanged, 86 kind-only, 147 new, 0
+lost) and `--report` regenerates the worksheet. The tree-sitter manifests can be
+regenerated with the skill script and `PORT_PARSER=tree-sitter`; committing them
+means the reviewer needs no toolchain.
 
 Keep this block accurate after every feature: the next session reads it first
 (see `AGENTS.md` → **How to resume**).

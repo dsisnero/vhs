@@ -6,8 +6,9 @@ so the curated ledger has to be re-keyed before the backend can change. This fil
 is the plan for that switch; the mechanical tooling and the generated manifests
 are already on this branch.
 
-Status: **branch prepared, classification pending.** `main` still uses the regex
-ledger, and `make inventory` is green there.
+Status: **prep merged to `main`, classification pending.** `main` still uses the
+regex ledger, and `make inventory` is green there. The prep landed through
+`parity-tree-sitter-ids` (`29c64a4`), which is now merged.
 
 ## Why the ids change
 
@@ -37,7 +38,7 @@ All 147 new rows are unexported declarations — exactly what the regex layer
 cannot see. They are why `serve.go`, `man.go`, `main.go` and `tty.go` have never
 been ledger rows at all.
 
-## What is on this branch
+## What is committed
 
 - `plans/inventory/tree-sitter/go_source_parity.tsv` — 378 source items
   (`chiasmus-tree-sitter` backend, recorded in the sibling `.metadata.json`).

@@ -51,7 +51,10 @@ The skill is resolved by
 [`scripts/parity_skill_dir.sh`](../scripts/parity_skill_dir.sh); set
 `PARITY_SKILL_DIR` to pin a specific install. The ledger is a **regex** ledger
 (`PARITY_PARSER=regex`); tree-sitter discovery is available but produces a
-different ID vocabulary, so switching modes is a reviewed migration.
+different ID vocabulary, so switching modes is a reviewed migration. That
+migration is prepared and waiting on classification: see
+[`plans/parity/tree-sitter-migration.md`](../plans/parity/tree-sitter-migration.md)
+and `plans/inventory/tree-sitter/worksheet.tsv`.
 
 Run the inventory gate and compare any drift with the **Where we are** block;
 recorded upstream drift may be the next feature to fix.
