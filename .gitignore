@@ -10,3 +10,7 @@
 # macOS AppleDouble sidecars on this exFAT checkout
 ._*
 .DS_Store
+
+# Python bytecode from the parity tooling under scripts/
+__pycache__/
+*.pyc

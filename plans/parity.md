@@ -29,8 +29,10 @@ are*, not *how the repo works*.
      hosted service uses, so it is an intentional divergence until that is
      reviewed. Neither `serve` nor `man` can be ledger rows: the regex discovery
      only tracks exported Go identifiers and both files have none.
-  2. Decide the tree-sitter ID migration (378 items vs 248) as its own reviewed
-     branch, now that the curated ledger is green.
+  2. Finish the tree-sitter ID migration: branch `parity-tree-sitter-ids` has the
+     generated manifests, the re-key tooling and the 147-row worksheet; what
+     remains is classifying those rows and swapping the ledger in one commit
+     ([migration plan](parity/tree-sitter-migration.md)).
   3. Rebase the parity ledger when the `vendor/vhs` pin moves (see
      [development](../docs/development.md)); the ledger is a current-state
      artifact of the pinned revision, never appended across versions.
